@@ -1,4 +1,10 @@
-import { memo, useEffect, useRef } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import {
   AreaHighlight,
   Highlight,
@@ -46,22 +52,64 @@ const PdfPreview = ({
 }: IProps) => {
   // const url = useGetDocumentUrl();
 
-  const ref = useRef<(highlight: IHighlight) => void>(() => {});
+  const scrollToRef = useRef<((highlight: IHighlight) => void) | null>(null);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingHighlightRef = useRef<IHighlight | null>(null);
+  const pageCountRef = useRef(0);
   const error = useCatchDocumentError(url);
 
   const resetHash = () => {};
 
-  useEffect(() => {
-    let timer = null;
-    if (state?.length && state?.length > 0) {
-      timer = setTimeout(() => {
-        ref?.current(state[0]);
-      }, 100);
+  const cancelScheduledScroll = useCallback(() => {
+    if (scrollTimerRef.current) {
+      clearTimeout(scrollTimerRef.current);
+      scrollTimerRef.current = null;
     }
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
-  }, [state]);
+  }, []);
+
+  const schedulePendingScroll = useCallback(() => {
+    const scrollTo = scrollToRef.current;
+    const highlight = pendingHighlightRef.current;
+    const pageNumber = highlight?.position.pageNumber;
+
+    cancelScheduledScroll();
+    if (
+      !scrollTo ||
+      !highlight ||
+      typeof pageNumber !== 'number' ||
+      !Number.isInteger(pageNumber) ||
+      pageNumber < 1 ||
+      pageNumber > pageCountRef.current
+    ) {
+      return;
+    }
+
+    scrollTimerRef.current = setTimeout(() => {
+      scrollTimerRef.current = null;
+      if (
+        scrollToRef.current === scrollTo &&
+        pendingHighlightRef.current === highlight
+      ) {
+        scrollTo(highlight);
+      }
+    }, 100);
+  }, [cancelScheduledScroll]);
+
+  useLayoutEffect(() => {
+    cancelScheduledScroll();
+    scrollToRef.current = null;
+    pendingHighlightRef.current = null;
+    pageCountRef.current = 0;
+
+    return cancelScheduledScroll;
+  }, [cancelScheduledScroll, url]);
+
+  useEffect(() => {
+    pendingHighlightRef.current = state?.[0] ?? null;
+    schedulePendingScroll();
+
+    return cancelScheduledScroll;
+  }, [cancelScheduledScroll, schedulePendingScroll, state]);
 
   const httpHeaders = {
     [Authorization]: getAuthorization(),
@@ -100,7 +148,9 @@ const PdfPreview = ({
               enableAreaSelection={(event) => event.altKey}
               onScrollChange={resetHash}
               scrollRef={(scrollTo) => {
-                ref.current = scrollTo;
+                scrollToRef.current = scrollTo;
+                pageCountRef.current = pdfDocument.numPages;
+                schedulePendingScroll();
               }}
               onSelectionFinished={() => null}
               highlightTransform={(

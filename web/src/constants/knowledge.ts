@@ -82,6 +82,7 @@ export enum LlmModelType {
 }
 
 export enum KnowledgeSearchParams {
+  ChunkId = 'chunk_id',
   DocumentId = 'doc_id',
   KnowledgeId = 'id',
   Type = 'type',

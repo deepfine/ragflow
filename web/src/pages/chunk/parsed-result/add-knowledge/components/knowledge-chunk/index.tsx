@@ -1,12 +1,14 @@
 import {
+  useFetchChunk,
   useFetchNextChunkList,
   useSwitchChunk,
 } from '@/hooks/use-chunk-request';
 import classNames from 'classnames';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ChunkCard from './components/chunk-card';
 import CreatingModal from './components/chunk-creating-modal';
+import { prependSelectedChunk } from './deep-link';
 import {
   useChangeChunkTextMode,
   useDeleteChunkByIds,
@@ -67,11 +69,37 @@ const Chunk = () => {
     chunkUpdatingVisible,
     documentId,
   } = useUpdateChunk();
+  const selectedChunkInList = useMemo(
+    () => chunkList.find((item) => item.chunk_id === selectedChunkId),
+    [chunkList, selectedChunkId],
+  );
+  const { data: selectedChunkResponse } = useFetchChunk(
+    selectedChunkInList ? undefined : selectedChunkId,
+    documentId,
+  );
+  const fetchedSelectedChunk =
+    selectedChunkResponse?.code === 0 ? selectedChunkResponse.data : undefined;
+  const selectedChunk = selectedChunkInList ?? fetchedSelectedChunk;
+  const visibleChunkList = useMemo(
+    () => prependSelectedChunk(chunkList, selectedChunk),
+    [chunkList, selectedChunk],
+  );
+  const selectableChunkIds = useMemo(
+    () => visibleChunkList.map((item) => item.chunk_id),
+    [visibleChunkList],
+  );
+  const allVisibleChunksSelected =
+    selectableChunkIds.length > 0 &&
+    selectableChunkIds.every((id) => selectedChunkIds.includes(id));
+  const selectedChunkCardRef = useRef<HTMLDivElement>(null);
   const { navigateToDataFile, getQueryString } = useNavigatePage();
   const fileUrl = useGetDocumentUrl(false);
   useEffect(() => {
     setChunkList(data);
   }, [data]);
+  useEffect(() => {
+    selectedChunkCardRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [selectedChunkId, visibleChunkList]);
   const onPaginationChange: RAGFlowPaginationType['onChange'] = (
     page,
     size,
@@ -82,9 +110,9 @@ const Chunk = () => {
 
   const selectAllChunk = useCallback(
     (checked: boolean) => {
-      setSelectedChunkIds(checked ? data.map((x) => x.chunk_id) : []);
+      setSelectedChunkIds(checked ? selectableChunkIds : []);
     },
-    [data],
+    [selectableChunkIds],
   );
 
   const handleSingleCheckboxClick = useCallback(
@@ -153,7 +181,7 @@ const Chunk = () => {
   );
 
   const { highlights, setWidthAndHeight } =
-    useGetChunkHighlights(selectedChunkId);
+    useGetChunkHighlights(selectedChunk);
 
   const fileType = useMemo(() => {
     switch (documentInfo?.type) {
@@ -240,28 +268,35 @@ const Chunk = () => {
                     selectAllChunk={selectAllChunk}
                     switchChunk={handleSwitchChunk}
                     removeChunk={handleRemoveChunk}
-                    checked={selectedChunkIds.length === data.length}
+                    checked={allVisibleChunksSelected}
                     selectedChunkIds={selectedChunkIds}
                   />
                 </div>
 
                 <div className="space-y-4 flex-1 overflow-y-auto min-h-0">
-                  {chunkList.map((item) => (
-                    <ChunkCard
-                      item={item}
-                      key={item.chunk_id}
-                      editChunk={showChunkUpdatingModal}
-                      checked={selectedChunkIds.some(
-                        (x) => x === item.chunk_id,
-                      )}
-                      handleCheckboxClick={handleSingleCheckboxClick}
-                      switchChunk={handleSwitchChunk}
-                      clickChunkCard={handleChunkCardClick}
-                      selected={item.chunk_id === selectedChunkId}
-                      textMode={textMode}
-                      t={dataUpdatedAt}
-                    />
-                  ))}
+                  {visibleChunkList.map((item) => {
+                    const selected = item.chunk_id === selectedChunkId;
+                    return (
+                      <div
+                        key={item.chunk_id}
+                        ref={selected ? selectedChunkCardRef : undefined}
+                      >
+                        <ChunkCard
+                          item={item}
+                          editChunk={showChunkUpdatingModal}
+                          checked={selectedChunkIds.some(
+                            (x) => x === item.chunk_id,
+                          )}
+                          handleCheckboxClick={handleSingleCheckboxClick}
+                          switchChunk={handleSwitchChunk}
+                          clickChunkCard={handleChunkCardClick}
+                          selected={selected}
+                          textMode={textMode}
+                          t={dataUpdatedAt}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <footer className="mt-5">

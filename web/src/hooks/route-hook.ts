@@ -32,6 +32,7 @@ export const useGetKnowledgeSearchParams = () => {
   const isDataflowResultPage = pathname === Routes.DataflowResult;
 
   return {
+    chunkId: currentQueryParameters.get(KnowledgeSearchParams.ChunkId) || '',
     type: currentQueryParameters.get(KnowledgeSearchParams.Type) || '',
     documentId:
       currentQueryParameters.get(KnowledgeSearchParams.DocumentId) || '',

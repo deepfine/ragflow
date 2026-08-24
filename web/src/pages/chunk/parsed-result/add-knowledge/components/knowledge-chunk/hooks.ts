@@ -1,39 +1,33 @@
 import { useSetModalState, useShowDeleteConfirm } from '@/hooks/common-hooks';
 import { useGetKnowledgeSearchParams } from '@/hooks/route-hook';
-import {
-  useCreateChunk,
-  useDeleteChunk,
-  useSelectChunkList,
-} from '@/hooks/use-chunk-request';
+import { useCreateChunk, useDeleteChunk } from '@/hooks/use-chunk-request';
 import { IChunk } from '@/interfaces/database/dataset';
 import { buildChunkHighlights } from '@/utils/document-util';
 import { useCallback, useMemo, useState } from 'react';
 import { IHighlight } from 'react-pdf-highlighter';
+import { useSearchParams } from 'react-router';
 import { ChunkTextMode } from './constant';
+import { withSelectedChunkId } from './deep-link';
 
 export const useHandleChunkCardClick = () => {
-  const [selectedChunkId, setSelectedChunkId] = useState<string>('');
+  const { chunkId: selectedChunkId } = useGetKnowledgeSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const handleChunkCardClick = useCallback((chunkId: string) => {
-    setSelectedChunkId(chunkId);
-  }, []);
+  const handleChunkCardClick = useCallback(
+    (chunkId: string) => {
+      setSearchParams(withSelectedChunkId(searchParams, chunkId));
+    },
+    [searchParams, setSearchParams],
+  );
 
   return { handleChunkCardClick, selectedChunkId };
 };
 
-export const useGetSelectedChunk = (selectedChunkId: string) => {
-  const data = useSelectChunkList();
-  return (
-    data?.data?.find((x) => x.chunk_id === selectedChunkId) ?? ({} as IChunk)
-  );
-};
-
-export const useGetChunkHighlights = (selectedChunkId: string) => {
+export const useGetChunkHighlights = (selectedChunk?: IChunk) => {
   const [size, setSize] = useState({ width: 849, height: 1200 });
-  const selectedChunk: IChunk = useGetSelectedChunk(selectedChunkId);
 
   const highlights: IHighlight[] = useMemo(() => {
-    return buildChunkHighlights(selectedChunk, size);
+    return selectedChunk ? buildChunkHighlights(selectedChunk, size) : [];
   }, [selectedChunk, size]);
 
   const setWidthAndHeight = useCallback((width: number, height: number) => {

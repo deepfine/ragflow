@@ -26,17 +26,6 @@ export interface IChunkListResult {
   dataUpdatedAt?: number; // Timestamp when data was last updated - useful for cache busting
 }
 
-export const useSelectChunkList = () => {
-  const queryClient = useQueryClient();
-  const data = queryClient.getQueriesData<{
-    data: IChunk[];
-    total: number;
-    documentInfo: IKnowledgeFile;
-  }>({ queryKey: ['fetchChunkList'] });
-
-  return data?.at(-1)?.[1];
-};
-
 export const useDeleteChunk = () => {
   const queryClient = useQueryClient();
   const { setPaginationParams } = useSetPaginationParams();
@@ -55,6 +44,7 @@ export const useDeleteChunk = () => {
       if (data.code === 0) {
         setPaginationParams(1);
         queryClient.invalidateQueries({ queryKey: ['fetchChunkList'] });
+        queryClient.invalidateQueries({ queryKey: ['fetchChunk'] });
       }
       return data?.code;
     },
@@ -87,6 +77,7 @@ export const useCreateChunk = () => {
         message.success(t('message.created'));
         setTimeout(() => {
           queryClient.invalidateQueries({ queryKey: ['fetchChunkList'] });
+          queryClient.invalidateQueries({ queryKey: ['fetchChunk'] });
         }, 1000); // Delay to ensure the list is updated
       }
       return data?.code;
@@ -211,6 +202,7 @@ export const useFetchNextChunkList = (
 
 export const useSwitchChunk = () => {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const { knowledgeId } = useGetKnowledgeSearchParams();
   const {
     data,
@@ -229,6 +221,7 @@ export const useSwitchChunk = () => {
       });
       if (data.code === 0) {
         message.success(t('message.modified'));
+        queryClient.invalidateQueries({ queryKey: ['fetchChunk'] });
       }
       return data?.code;
     },
