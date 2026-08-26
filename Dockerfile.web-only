@@ -1,0 +1,11 @@
+# Dockerfile.web-only
+FROM --platform=$BUILDPLATFORM node:20 AS web
+WORKDIR /ragflow
+COPY web/package.json web/package-lock.json web/.npmrc ./web/
+RUN cd web && npm install
+COPY web web
+COPY docs docs
+RUN cd web && NODE_OPTIONS="--max-old-space-size=8192" VITE_BUILD_SOURCEMAP=false VITE_MINIFY=esbuild npm run build
+
+FROM infiniflow/ragflow:v0.26.4
+COPY --from=web /ragflow/web/dist /ragflow/web/dist
