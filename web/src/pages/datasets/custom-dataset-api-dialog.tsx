@@ -40,7 +40,11 @@ function getErrorMessage(error: unknown, fallback: string) {
 
     const responseData = error.response?.data;
     if (typeof responseData === 'string' && responseData.trim()) {
-      return responseData;
+      const trimmedResponse = responseData.trim();
+      if (!/<(?:!doctype|html|head|body)\b/i.test(trimmedResponse)) {
+        return trimmedResponse;
+      }
+      return fallback;
     }
     if (responseData && typeof responseData === 'object') {
       const message = responseData.message ?? responseData.detail;

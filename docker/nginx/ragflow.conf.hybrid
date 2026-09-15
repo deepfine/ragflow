@@ -70,6 +70,13 @@ server {
         include proxy.conf;
     }
 
+    location = /example-dataset-api {
+        proxy_pass __CUSTOM_DATASET_API_URL__/;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        include proxy.conf;
+    }
+
     location / {
         index index.html;
         try_files $uri $uri/ /index.html;

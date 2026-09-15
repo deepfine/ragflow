@@ -32,6 +32,14 @@ CUSTOM_DATASET_API_URL=http://127.0.0.1:8000 npm run dev
 
 For a production deployment, configure the web server to proxy `/example-dataset-api` to the same upstream `POST /` endpoint, and clear both the `Authorization` and `Cookie` request headers before forwarding it.
 
+The bundled Docker Nginx configuration already provides that proxy. Set `CUSTOM_DATASET_API_URL` in `docker/.env`; when the API server runs on the Docker host, use:
+
+```bash
+CUSTOM_DATASET_API_URL=http://host.docker.internal:8000
+```
+
+If the variable is omitted, Docker uses the value above by default. Rebuild and recreate the RAGFlow container after changing the frontend or Nginx configuration.
+
 ## Login to RAGFlow web UI
 
    Open your browser and navigate to:

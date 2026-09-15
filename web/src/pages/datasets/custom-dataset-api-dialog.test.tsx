@@ -120,6 +120,30 @@ describe('CustomDatasetApiDialog', () => {
     ).toBeInTheDocument();
   });
 
+  it('does not expose an HTML proxy error page', async () => {
+    const onExecute = jest.fn().mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        data: '<html><head><title>502 Bad Gateway</title></head></html>',
+      },
+    });
+    const { container } = render(
+      <CustomDatasetApiDialog hideModal={jest.fn()} onExecute={onExecute} />,
+    );
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'retry me' },
+    });
+    fireEvent.submit(container.querySelector('form')!);
+
+    expect(
+      await screen.findByText(
+        'knowledgeList.customDatasetApiRequestFailed',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/502 Bad Gateway/)).not.toBeInTheDocument();
+  });
+
   it('cancels before submit without making a request', () => {
     const hideModal = jest.fn();
     const onExecute = jest.fn();
