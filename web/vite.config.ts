@@ -146,6 +146,12 @@ export default defineConfig(({ mode }) => {
       target: customDatasetApiUrl,
       changeOrigin: true,
       rewrite: () => '/',
+      configure: (proxy) => {
+        proxy.on('proxyReq', (proxyRequest) => {
+          proxyRequest.removeHeader('authorization');
+          proxyRequest.removeHeader('cookie');
+        });
+      },
     },
   };
 
