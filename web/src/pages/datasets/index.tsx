@@ -5,7 +5,11 @@ import ListFilterBar from '@/components/list-filter-bar';
 import { RenameDialog } from '@/components/rename-dialog';
 import { Button } from '@/components/ui/button';
 import { RAGFlowPagination } from '@/components/ui/ragflow-pagination';
-import { useFetchNextKnowledgeListByPage } from '@/hooks/use-knowledge-request';
+import { useSetModalState } from '@/hooks/common-hooks';
+import {
+  useCallDatasetExampleApi,
+  useFetchNextKnowledgeListByPage,
+} from '@/hooks/use-knowledge-request';
 import { useQueryClient } from '@tanstack/react-query';
 import { pick } from 'lodash';
 import { Plus } from 'lucide-react';
@@ -13,20 +17,14 @@ import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { DatasetCard } from './dataset-card';
-import { DatasetCreatingDialog } from './dataset-creating-dialog';
-import { useSaveKnowledge } from './hooks';
+import { CustomDatasetApiDialog } from './custom-dataset-api-dialog';
 import { useRenameDataset } from './use-rename-dataset';
 import { useSelectOwners } from './use-select-owners';
 
 export default function Datasets() {
   const { t } = useTranslation();
-  const {
-    visible,
-    hideModal,
-    showModal,
-    onCreateOk,
-    loading: creatingLoading,
-  } = useSaveKnowledge();
+  const { visible, hideModal, showModal } = useSetModalState();
+  const { callDatasetExampleApi } = useCallDatasetExampleApi();
 
   const {
     kbs,
@@ -140,11 +138,10 @@ export default function Datasets() {
         </article>
       )}
       {visible && (
-        <DatasetCreatingDialog
+        <CustomDatasetApiDialog
           hideModal={hideModal}
-          onOk={onCreateOk}
-          loading={creatingLoading}
-        ></DatasetCreatingDialog>
+          onExecute={callDatasetExampleApi}
+        />
       )}
       {datasetRenameVisible && (
         <RenameDialog

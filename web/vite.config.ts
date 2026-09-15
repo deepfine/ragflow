@@ -138,7 +138,16 @@ export default defineConfig(({ mode }) => {
     },
   };
 
-  const proxy = proxySchemes[proxyScheme] || proxySchemes.python;
+  const customDatasetApiUrl =
+    env.CUSTOM_DATASET_API_URL || 'http://127.0.0.1:8000';
+  const proxy = {
+    ...(proxySchemes[proxyScheme] || proxySchemes.python),
+    '/example-dataset-api': {
+      target: customDatasetApiUrl,
+      changeOrigin: true,
+      rewrite: () => '/',
+    },
+  };
 
   return {
     define: {

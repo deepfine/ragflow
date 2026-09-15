@@ -40,3 +40,7 @@ export interface IFetchDocumentListRequestBody {
   return_empty_metadata?: boolean;
   metadata?: Record<string, string[]>;
 }
+
+export interface ICallDatasetExampleApiRequestBody {
+  body: string;
+}

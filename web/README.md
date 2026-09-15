@@ -14,6 +14,24 @@
 
    ![](https://github.com/user-attachments/assets/0daf462c-a24d-4496-a66f-92533534e187)
 
+### Example dataset API
+
+The Dataset **Create dataset** dialog calls the repository's echo server through the Vite development proxy. Start the server from the repository root:
+
+```bash
+uv run --with fastapi python test.py
+```
+
+The server listens on `http://127.0.0.1:8000` by default and exposes `POST /`. It accepts a raw request body, returns that body as a JSON string, requires no authentication, and does not enable CORS. The frontend proxy avoids a cross-origin browser request and deliberately omits the RAGFlow authorization header.
+
+Set a different server address before starting Vite when needed:
+
+```bash
+CUSTOM_DATASET_API_URL=http://127.0.0.1:8000 npm run dev
+```
+
+For a production deployment, configure the web server to proxy `/example-dataset-api` to the same upstream `POST /` endpoint.
+
 ## Login to RAGFlow web UI
 
    Open your browser and navigate to:

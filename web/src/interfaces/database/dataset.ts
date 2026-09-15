@@ -4,6 +4,8 @@
 import { RunningStatus } from '@/constants/knowledge';
 import { DataSourceKey } from '@/pages/user-setting/data-source/constant';
 
+export type DatasetExampleApiResponse = string;
+
 export interface IConnector {
   id: string;
   name: string;

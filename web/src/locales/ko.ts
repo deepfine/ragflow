@@ -375,6 +375,17 @@ export default {
       noMoreData: `전부입니다. 더 이상 없습니다.`,
       parserRequired: 'Chunk 방법을 선택해 주세요',
       dataFlowRequired: '데이터 흐름을 선택해 주세요',
+      customDatasetApiTitle: 'Dataset API 테스트',
+      customDatasetApiDescription:
+        '예제 API 서버로 요청을 전송합니다. 실제 데이터셋은 생성하지 않습니다.',
+      customDatasetApiBody: '요청 본문',
+      customDatasetApiBodyPlaceholder: '전송할 텍스트를 입력해 주세요',
+      customDatasetApiBodyRequired: '요청 본문을 입력해 주세요',
+      customDatasetApiRun: '실행',
+      customDatasetApiSuccess: '응답을 받았습니다',
+      customDatasetApiError: '요청에 실패했습니다',
+      customDatasetApiRequestFailed:
+        '예제 API 서버에 연결할 수 없습니다. 서버 실행 상태를 확인한 후 다시 시도해 주세요.',
     },
     knowledgeDetails: {
       metadata: {

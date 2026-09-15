@@ -1,4 +1,5 @@
 import '@tanstack/react-table';
+import 'axios';
 declare module 'lodash';
 
 declare global {
@@ -10,5 +11,17 @@ declare module '@tanstack/react-table' {
     headerClassName?: string;
     headerCellClassName?: string;
     cellClassName?: string;
+  }
+}
+
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    skipToken?: boolean;
+    skipRagflowResponseHandling?: boolean;
+  }
+
+  export interface InternalAxiosRequestConfig {
+    skipToken?: boolean;
+    skipRagflowResponseHandling?: boolean;
   }
 }

@@ -383,6 +383,17 @@ Example: A 1 KB message with 1024-dim embedding uses ~9 KB. The 5 MB default lim
       noMoreData: `That's all. Nothing more.`,
       parserRequired: 'Chunk method is required',
       dataFlowRequired: 'Data flow is required',
+      customDatasetApiTitle: 'Test dataset API',
+      customDatasetApiDescription:
+        'Send a request to the example API server. This does not create a dataset.',
+      customDatasetApiBody: 'Request body',
+      customDatasetApiBodyPlaceholder: 'Enter the text to send',
+      customDatasetApiBodyRequired: 'Request body is required',
+      customDatasetApiRun: 'Run',
+      customDatasetApiSuccess: 'Response received',
+      customDatasetApiError: 'Request failed',
+      customDatasetApiRequestFailed:
+        'Could not reach the example API server. Check that it is running and try again.',
     },
     knowledgeDetails: {
       metadata: {

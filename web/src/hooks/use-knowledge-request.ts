@@ -3,6 +3,7 @@ import message from '@/components/ui/message';
 import { ParseType } from '@/constants/knowledge';
 import { ResponsePostType } from '@/interfaces/database/base';
 import {
+  DatasetExampleApiResponse,
   IDataset,
   IDatasetListResult,
   IKnowledgeGraph,
@@ -10,8 +11,12 @@ import {
   IRenameTag,
   ITestingResult,
 } from '@/interfaces/database/dataset';
-import { ITestRetrievalRequestBody } from '@/interfaces/request/knowledge';
+import {
+  ICallDatasetExampleApiRequestBody,
+  ITestRetrievalRequestBody,
+} from '@/interfaces/request/knowledge';
 import i18n from '@/locales/config';
+import { callDatasetExampleApi } from '@/services/dataset-example-service';
 import kbService, {
   deleteKnowledgeGraph,
   getKbDetail,
@@ -51,7 +56,21 @@ export const enum KnowledgeApiAction {
   FetchMetadataKeys = 'fetchMetadataKeys',
   FetchKnowledgeList = 'fetchKnowledgeList',
   RemoveKnowledgeGraph = 'removeKnowledgeGraph',
+  CallDatasetExampleApi = 'callDatasetExampleApi',
 }
+
+export const useCallDatasetExampleApi = () => {
+  const mutation = useMutation<
+    DatasetExampleApiResponse,
+    Error,
+    ICallDatasetExampleApiRequestBody
+  >({
+    mutationKey: [KnowledgeApiAction.CallDatasetExampleApi],
+    mutationFn: callDatasetExampleApi,
+  });
+
+  return { callDatasetExampleApi: mutation.mutateAsync };
+};
 
 export const useKnowledgeBaseId = (): string => {
   const { id } = useParams();

@@ -95,7 +95,7 @@ request.interceptors.request.use(
     const newConfig = { ...config, data: dataWithTenantParams, params };
 
     // Skip token if explicitly requested
-    if (!(newConfig as any).skipToken) {
+    if (!newConfig.skipToken) {
       newConfig.headers.set(Authorization, getAuthorization());
     }
 
@@ -108,6 +108,10 @@ request.interceptors.request.use(
 
 request.interceptors.response.use(
   async (response) => {
+    if (response.config.skipRagflowResponseHandling) {
+      return response;
+    }
+
     if (response?.status === 413 || response?.status === 504) {
       message.error(RetcodeMessage[response?.status as ResultCode]);
     }
@@ -148,6 +152,10 @@ request.interceptors.response.use(
     return response;
   },
   function (error) {
+    if (error?.config?.skipRagflowResponseHandling) {
+      return Promise.reject(error);
+    }
+
     // Handle HTTP 401 (token expired / invalid)
     const status = error?.response?.status;
     if (status === 401) {
