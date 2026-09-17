@@ -16,7 +16,7 @@
 
 ### Example dataset API
 
-The Dataset **Create dataset** dialog calls the repository's echo server through the Vite development proxy. Start the server from the repository root:
+A dataset's **Files** page exposes **Test dataset API** under the **Add file** menu. It calls the repository's echo server through the Vite development proxy. Start the server from the repository root:
 
 ```bash
 uv run --with fastapi python test.py
@@ -39,6 +39,20 @@ CUSTOM_DATASET_API_URL=http://host.docker.internal:8000
 ```
 
 If the variable is omitted, Docker uses the value above by default. Rebuild and recreate the RAGFlow container after changing the frontend or Nginx configuration.
+
+### Auto Ingest API
+
+The **Auto Ingest** action on a dataset Files page proxies requests to the external
+ingest service. Configure its upstream before starting Vite or Docker:
+
+```bash
+AUTO_INGEST_API_URL=http://127.0.0.1:8010 npm run dev
+```
+
+For Docker, set `AUTO_INGEST_API_URL` in `docker/.env`; a service running on the
+Docker host is normally `http://host.docker.internal:8010`. The proxy deliberately
+removes RAGFlow `Authorization` and `Cookie` headers. Do not use this route for an
+ingest service that relies on RAGFlow browser credentials.
 
 ## Login to RAGFlow web UI
 

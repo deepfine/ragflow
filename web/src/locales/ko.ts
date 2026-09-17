@@ -375,6 +375,18 @@ export default {
       noMoreData: `전부입니다. 더 이상 없습니다.`,
       parserRequired: 'Chunk 방법을 선택해 주세요',
       dataFlowRequired: '데이터 흐름을 선택해 주세요',
+    },
+    knowledgeDetails: {
+      autoIngest: '자동 흡수',
+      autoIngestDescription:
+        '지원 문서를 백그라운드 변환, 흡수, 동기화로 전송합니다. 작업을 시작한 뒤에는 데이터셋 이름이 고정됩니다.',
+      autoIngestSelectFiles: '지원 파일 선택',
+      autoIngestUnsupportedFile: '{{name}}은(는) 지원하지 않는 파일 형식입니다.',
+      autoIngestFileTooLarge: '{{name}}은(는) 200MB 제한을 초과합니다.',
+      autoIngestStartFailed: '자동 흡수를 시작하지 못했습니다. 다시 시도해 주세요.',
+      autoIngestProcessing: '진행 중',
+      autoIngestCompleted: '완료',
+      autoIngestFailed: '실패',
       customDatasetApiTitle: 'Dataset API 테스트',
       customDatasetApiDescription:
         '예제 API 서버로 요청을 전송합니다. 실제 데이터셋은 생성하지 않습니다.',
@@ -386,8 +398,6 @@ export default {
       customDatasetApiError: '요청에 실패했습니다',
       customDatasetApiRequestFailed:
         '예제 API 서버에 연결할 수 없습니다. 서버 실행 상태를 확인한 후 다시 시도해 주세요.',
-    },
-    knowledgeDetails: {
       metadata: {
         fields: '필드',
         selectFiles: '{{count}}개 파일 선택됨',

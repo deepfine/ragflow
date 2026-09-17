@@ -36,12 +36,12 @@ describe('CustomDatasetApiDialog', () => {
     );
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'knowledgeList.customDatasetApiRun',
+        name: 'knowledgeDetails.customDatasetApiRun',
       }),
     );
 
     expect(
-      await screen.findByText('knowledgeList.customDatasetApiBodyRequired'),
+      await screen.findByText('knowledgeDetails.customDatasetApiBodyRequired'),
     ).toBeInTheDocument();
     expect(onExecute).not.toHaveBeenCalled();
   });
@@ -71,7 +71,7 @@ describe('CustomDatasetApiDialog', () => {
     resolveRequest('hello example API');
     expect(await screen.findByText('hello example API')).toBeInTheDocument();
     expect(
-      screen.getByText('knowledgeList.customDatasetApiSuccess'),
+      screen.getByText('knowledgeDetails.customDatasetApiSuccess'),
     ).toBeInTheDocument();
   });
 
@@ -92,7 +92,7 @@ describe('CustomDatasetApiDialog', () => {
 
     expect(
       await screen.findByText(
-        'knowledgeList.customDatasetApiRequestFailed',
+        'knowledgeDetails.customDatasetApiRequestFailed',
       ),
     ).toBeInTheDocument();
     fireEvent.submit(form);
@@ -138,7 +138,7 @@ describe('CustomDatasetApiDialog', () => {
 
     expect(
       await screen.findByText(
-        'knowledgeList.customDatasetApiRequestFailed',
+        'knowledgeDetails.customDatasetApiRequestFailed',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/502 Bad Gateway/)).not.toBeInTheDocument();

@@ -383,6 +383,18 @@ Example: A 1 KB message with 1024-dim embedding uses ~9 KB. The 5 MB default lim
       noMoreData: `That's all. Nothing more.`,
       parserRequired: 'Chunk method is required',
       dataFlowRequired: 'Data flow is required',
+    },
+    knowledgeDetails: {
+      autoIngest: 'Auto Ingest',
+      autoIngestDescription:
+        'Upload supported documents for background conversion, ingestion, and synchronization. The dataset name is fixed when the task starts.',
+      autoIngestSelectFiles: 'Select supported files',
+      autoIngestUnsupportedFile: '{{name}} is not a supported file type.',
+      autoIngestFileTooLarge: '{{name}} exceeds the 200 MB limit.',
+      autoIngestStartFailed: 'Auto Ingest could not be started. Try again.',
+      autoIngestProcessing: 'Processing',
+      autoIngestCompleted: 'Completed',
+      autoIngestFailed: 'Failed',
       customDatasetApiTitle: 'Test dataset API',
       customDatasetApiDescription:
         'Send a request to the example API server. This does not create a dataset.',
@@ -394,8 +406,6 @@ Example: A 1 KB message with 1024-dim embedding uses ~9 KB. The 5 MB default lim
       customDatasetApiError: 'Request failed',
       customDatasetApiRequestFailed:
         'Could not reach the example API server. Check that it is running and try again.',
-    },
-    knowledgeDetails: {
       metadata: {
         fields: 'fields',
         selectFiles: 'Selected {{count}} files',

@@ -140,12 +140,25 @@ export default defineConfig(({ mode }) => {
 
   const customDatasetApiUrl =
     env.CUSTOM_DATASET_API_URL || 'http://127.0.0.1:8000';
+  const autoIngestApiUrl =
+    env.AUTO_INGEST_API_URL || 'http://127.0.0.1:8010';
   const proxy = {
     ...(proxySchemes[proxyScheme] || proxySchemes.python),
     '/example-dataset-api': {
       target: customDatasetApiUrl,
       changeOrigin: true,
       rewrite: () => '/',
+      configure: (proxy) => {
+        proxy.on('proxyReq', (proxyRequest) => {
+          proxyRequest.removeHeader('authorization');
+          proxyRequest.removeHeader('cookie');
+        });
+      },
+    },
+    '/auto-ingest-api': {
+      target: autoIngestApiUrl,
+      changeOrigin: true,
+      rewrite: (path) => path.replace(/^\/auto-ingest-api/, ''),
       configure: (proxy) => {
         proxy.on('proxyReq', (proxyRequest) => {
           proxyRequest.removeHeader('authorization');

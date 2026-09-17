@@ -32,6 +32,8 @@ import { getExtension } from '@/utils/document-util';
 import { t } from 'i18next';
 import { pick } from 'lodash';
 import { useMemo } from 'react';
+import { AutoIngestFileTask } from './auto-ingest';
+import { AutoIngestStatusCell } from './auto-ingest-status-cell';
 import { ShowManageMetadataModalProps } from '../components/metedata/interface';
 import ProcessLogModal from '../process-log-modal';
 import { useShowLog } from './hooks';
@@ -45,6 +47,7 @@ export type DatasetTableProps = Pick<
 > &
   Pick<UseRowSelectionType, 'rowSelection' | 'setRowSelection'> & {
     showManageMetadataModal: (config: ShowManageMetadataModalProps) => void;
+    autoIngestFiles?: AutoIngestFileTask[];
   };
 
 export function DatasetTable({
@@ -54,6 +57,7 @@ export function DatasetTable({
   rowSelection,
   setRowSelection,
   showManageMetadataModal,
+  autoIngestFiles = [],
 }: DatasetTableProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -89,11 +93,30 @@ export function DatasetTable({
   // } = useSaveMeta();
   const { showLog, logInfo, logVisible, hideLog } = useShowLog(documents);
 
+  const autoIngestFilesByDocumentId = useMemo(
+    () =>
+      new Map(
+        autoIngestFiles
+          .filter((file) => file.ragflowDocumentId)
+          .map((file) => [file.ragflowDocumentId!, file]),
+      ),
+    [autoIngestFiles],
+  );
+  const documentIds = useMemo(
+    () => new Set(documents.map((document) => document.id)),
+    [documents],
+  );
+  const temporaryAutoIngestFiles = autoIngestFiles.filter(
+    (file) =>
+      !file.ragflowDocumentId || !documentIds.has(file.ragflowDocumentId),
+  );
+
   const columns = useDatasetTableColumns({
     showChangeParserModal,
     showRenameModal,
     showManageMetadataModal,
     showLog,
+    autoIngestFilesByDocumentId,
   });
 
   const currentPagination = useMemo(() => {
@@ -148,8 +171,9 @@ export function DatasetTable({
           ))}
         </TableHeader>
         <TableBody className="relative">
-          {table.getRowModel().rows?.length ? (
-            table.getRowModel().rows.map((row) => (
+          {table.getRowModel().rows?.length || temporaryAutoIngestFiles.length ? (
+            <>
+            {table.getRowModel().rows.map((row) => (
               <TableRow
                 key={row.id}
                 data-testid="document-row"
@@ -166,7 +190,23 @@ export function DatasetTable({
                   </TableCell>
                 ))}
               </TableRow>
-            ))
+            ))}
+            {temporaryAutoIngestFiles.map((file) => (
+              <TableRow
+                key={file.clientFileId}
+                data-testid="auto-ingest-row"
+                data-file-id={file.clientFileId}
+                data-doc-name={file.fileName}
+              >
+                <TableCell colSpan={columns.length}>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="truncate">{file.fileName}</span>
+                    <AutoIngestStatusCell file={file} />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+            </>
           ) : (
             <TableRow>
               <TableCell colSpan={columns.length} className="h-24 text-center">

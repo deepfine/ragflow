@@ -214,6 +214,15 @@ CUSTOM_DATASET_API_URL="${CUSTOM_DATASET_API_URL%/}"
 sed -i "s|__CUSTOM_DATASET_API_URL__|${CUSTOM_DATASET_API_URL}|g" "$NGINX_CONF_DIR/ragflow.conf"
 echo "Configured example dataset API proxy: $CUSTOM_DATASET_API_URL"
 
+AUTO_INGEST_API_URL="${AUTO_INGEST_API_URL:-http://host.docker.internal:8010}"
+if [[ ! "$AUTO_INGEST_API_URL" =~ ^https?://[A-Za-z0-9._-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$ ]]; then
+    echo "Invalid AUTO_INGEST_API_URL: expected an HTTP(S) URL without query parameters" >&2
+    exit 1
+fi
+AUTO_INGEST_API_URL="${AUTO_INGEST_API_URL%/}"
+sed -i "s|__AUTO_INGEST_API_URL__|${AUTO_INGEST_API_URL}|g" "$NGINX_CONF_DIR/ragflow.conf"
+echo "Configured Auto Ingest API proxy: $AUTO_INGEST_API_URL"
+
 # -----------------------------------------------------------------------------
 # Function(s)
 # -----------------------------------------------------------------------------

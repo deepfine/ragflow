@@ -14,12 +14,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useSetModalState } from '@/hooks/common-hooks';
 import {
   useRowSelection,
   useSelectedIds,
 } from '@/hooks/logic-hooks/use-row-selection';
 import { useFetchDocumentList } from '@/hooks/use-document-request';
-import { useFetchKnowledgeBaseConfiguration } from '@/hooks/use-knowledge-request';
+import {
+  useCallDatasetExampleApi,
+  useFetchKnowledgeBaseConfiguration,
+} from '@/hooks/use-knowledge-request';
 import { LucidePlus } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +31,8 @@ import { MetadataType } from '../components/metedata/constant';
 import { useManageMetadata } from '../components/metedata/hooks/use-manage-modal';
 import { ManageMetadataModal } from '../components/metedata/manage-modal';
 import { useKnowledgeBaseContext } from '../contexts/knowledge-base-context';
+import { CustomDatasetApiDialog } from './custom-dataset-api-dialog';
+import { AutoIngestDialog } from './auto-ingest-dialog';
 import { DatasetTable } from './dataset-table';
 import Generate from './generate-button/generate';
 import { ReparseDialog } from './reparse-dialog';
@@ -34,6 +40,7 @@ import { useBulkOperateDataset } from './use-bulk-operate-dataset';
 import { useCreateEmptyDocument } from './use-create-empty-document';
 import { useSelectDatasetFilters } from './use-select-filters';
 import { useHandleUploadDocument } from './use-upload-document';
+import { useAutoIngest } from './use-auto-ingest';
 
 export default function Dataset() {
   const { t } = useTranslation();
@@ -68,6 +75,19 @@ export default function Dataset() {
     hideCreateModal,
     showCreateModal,
   } = useCreateEmptyDocument();
+
+  const {
+    visible: datasetApiVisible,
+    showModal: showDatasetApiModal,
+    hideModal: hideDatasetApiModal,
+  } = useSetModalState();
+  const { callDatasetExampleApi } = useCallDatasetExampleApi();
+  const {
+    visible: autoIngestVisible,
+    showModal: showAutoIngestModal,
+    hideModal: hideAutoIngestModal,
+  } = useSetModalState();
+  const { autoIngestFiles, startAutoIngest } = useAutoIngest(dataSetData?.name);
 
   const {
     manageMetadataVisible,
@@ -212,6 +232,14 @@ export default function Dataset() {
               <DropdownMenuItem onClick={showCreateModal}>
                 {t('knowledgeDetails.emptyFiles')}
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={showAutoIngestModal}>
+                {t('knowledgeDetails.autoIngest')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={showDatasetApiModal}>
+                {t('knowledgeDetails.customDatasetApiTitle')}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </ListFilterBar>
@@ -234,6 +262,7 @@ export default function Dataset() {
           setRowSelection={setRowSelection}
           showManageMetadataModal={showManageMetadataModal}
           loading={loading}
+          autoIngestFiles={autoIngestFiles}
         />
 
         {documentUploadVisible && (
@@ -252,6 +281,18 @@ export default function Dataset() {
             loading={createLoading}
             title={t('knowledgeDetails.fileName')}
           ></RenameDialog>
+        )}
+        {datasetApiVisible && (
+          <CustomDatasetApiDialog
+            hideModal={hideDatasetApiModal}
+            onExecute={callDatasetExampleApi}
+          />
+        )}
+        {autoIngestVisible && (
+          <AutoIngestDialog
+            hideModal={hideAutoIngestModal}
+            onSave={startAutoIngest}
+          />
         )}
         {manageMetadataVisible && (
           <ManageMetadataModal

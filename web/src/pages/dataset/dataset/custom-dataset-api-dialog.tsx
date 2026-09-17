@@ -75,7 +75,7 @@ export function CustomDatasetApiDialog({
     body: z
       .string()
       .trim()
-      .min(1, t('knowledgeList.customDatasetApiBodyRequired')),
+      .min(1, t('knowledgeDetails.customDatasetApiBodyRequired')),
   });
 
   const form = useForm<z.infer<typeof FormSchema>>({
@@ -97,7 +97,7 @@ export function CustomDatasetApiDialog({
       setError(
         getErrorMessage(
           nextError,
-          t('knowledgeList.customDatasetApiRequestFailed'),
+          t('knowledgeDetails.customDatasetApiRequestFailed'),
         ),
       );
     } finally {
@@ -118,9 +118,9 @@ export function CustomDatasetApiDialog({
         data-testid="custom-dataset-api-dialog"
       >
         <DialogHeader>
-          <DialogTitle>{t('knowledgeList.customDatasetApiTitle')}</DialogTitle>
+          <DialogTitle>{t('knowledgeDetails.customDatasetApiTitle')}</DialogTitle>
           <DialogDescription>
-            {t('knowledgeList.customDatasetApiDescription')}
+            {t('knowledgeDetails.customDatasetApiDescription')}
           </DialogDescription>
         </DialogHeader>
 
@@ -136,7 +136,7 @@ export function CustomDatasetApiDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel required>
-                    {t('knowledgeList.customDatasetApiBody')}
+                    {t('knowledgeDetails.customDatasetApiBody')}
                   </FormLabel>
                   <FormControl>
                     <Textarea
@@ -144,7 +144,7 @@ export function CustomDatasetApiDialog({
                       autoSize={{ minRows: 5, maxRows: 10 }}
                       disabled={loading}
                       placeholder={t(
-                        'knowledgeList.customDatasetApiBodyPlaceholder',
+                        'knowledgeDetails.customDatasetApiBodyPlaceholder',
                       )}
                     />
                   </FormControl>
@@ -158,7 +158,7 @@ export function CustomDatasetApiDialog({
         {result !== undefined && (
           <section aria-live="polite">
             <p className="mb-2 text-sm font-medium text-state-success">
-              {t('knowledgeList.customDatasetApiSuccess')}
+              {t('knowledgeDetails.customDatasetApiSuccess')}
             </p>
             <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-bg-input p-3 text-sm">
               {result}
@@ -169,7 +169,7 @@ export function CustomDatasetApiDialog({
         {error && (
           <section role="alert">
             <p className="mb-2 text-sm font-medium text-state-error">
-              {t('knowledgeList.customDatasetApiError')}
+              {t('knowledgeDetails.customDatasetApiError')}
             </p>
             <p className="rounded-md bg-state-error-5 p-3 text-sm">{error}</p>
           </section>
@@ -185,7 +185,7 @@ export function CustomDatasetApiDialog({
             {t('common.cancel')}
           </Button>
           <ButtonLoading type="submit" form={FormId} loading={loading}>
-            {t('knowledgeList.customDatasetApiRun')}
+            {t('knowledgeDetails.customDatasetApiRun')}
           </ButtonLoading>
         </DialogFooter>
       </DialogContent>

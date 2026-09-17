@@ -19,14 +19,17 @@ import { useParams } from 'react-router';
 import { MetadataType } from '../components/metedata/constant';
 import { ShowManageMetadataModalProps } from '../components/metedata/interface';
 import { DatasetActionCell } from './dataset-action-cell';
+import { AutoIngestFileTask } from './auto-ingest';
+import { AutoIngestStatusCell } from './auto-ingest-status-cell';
 import { ParseDropdownButton, ParsingStatusCell } from './parsing-status-cell';
 import { UseChangeDocumentParserShowType } from './use-change-document-parser';
 import { UseRenameDocumentShowType } from './use-rename-document';
 
 type UseDatasetTableColumnsType = UseChangeDocumentParserShowType &
   UseRenameDocumentShowType & {
-    showLog: (record: IDocumentInfo) => void;
-    showManageMetadataModal: (config: ShowManageMetadataModalProps) => void;
+  showLog: (record: IDocumentInfo) => void;
+  showManageMetadataModal: (config: ShowManageMetadataModalProps) => void;
+  autoIngestFilesByDocumentId?: Map<string, AutoIngestFileTask>;
   };
 
 export function useDatasetTableColumns({
@@ -34,6 +37,7 @@ export function useDatasetTableColumns({
   showRenameModal,
   showManageMetadataModal,
   showLog,
+  autoIngestFilesByDocumentId,
 }: UseDatasetTableColumnsType) {
   const { t } = useTranslation('translation', {
     keyPrefix: 'knowledgeDetails',
@@ -251,6 +255,12 @@ export function useDatasetTableColumns({
       id: 'run-status',
       header: '',
       cell: ({ row }) => {
+        const autoIngestFile = autoIngestFilesByDocumentId?.get(
+          row.original.id,
+        );
+        if (autoIngestFile) {
+          return <AutoIngestStatusCell file={autoIngestFile} />;
+        }
         return (
           <ParsingStatusCell
             record={row.original}
