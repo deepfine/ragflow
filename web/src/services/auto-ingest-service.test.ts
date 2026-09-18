@@ -1,55 +1,35 @@
-import {
-  AutoIngestRequestError,
-  convert,
-  ingestConverted,
-  ingestFile,
-  sync,
-} from './auto-ingest-service';
+import { listAutoIngestTasks, registerAutoIngestTask } from './auto-ingest-service';
+import request from '@/utils/next-request';
 
-const accepted = { status: 'queued', job_id: 'job-1', pipeline_id: 'pipeline-1', doc_id: 'doc-1' };
-const response = (body: unknown, status = 202) =>
-  ({
-    ok: status >= 200 && status < 300,
-    status,
-    statusText: '',
-    clone: () => ({ json: async () => body }),
-  }) as Response;
+jest.mock('@/utils/next-request', () => ({
+  __esModule: true,
+  default: { get: jest.fn(), post: jest.fn() },
+}));
+
+const axiosResponse = (data: unknown, status = 200) => ({
+  data,
+  status,
+  statusText: '',
+  headers: {},
+  config: {},
+});
 
 describe('Auto Ingest service', () => {
-  beforeEach(() => {
-    global.fetch = jest.fn().mockResolvedValue(
-      response(accepted),
-    );
+  beforeEach(() => jest.clearAllMocks());
+
+  it('registers a file with the authenticated RAGFlow Dataset API only', async () => {
+    (request.post as unknown as jest.Mock).mockResolvedValue(axiosResponse({ code: 0, data: { task_id: 'task-1' } }, 202));
+    await registerAutoIngestTask('dataset-1', new File(['pdf'], 'report.pdf'), 'client-1');
+    const [url, form] = (request.post as unknown as jest.Mock).mock.calls[0];
+    expect(url).toBe('/api/v1/datasets/dataset-1/auto-ingest');
+    expect((form as FormData).get('file')).toBeInstanceOf(File);
+    expect((form as FormData).get('client_file_id')).toBe('client-1');
   });
 
-  it('sends PDF straight to ingest with the dataset name', async () => {
-    await ingestFile(new File(['pdf'], 'report.PDF'), 'My dataset');
-    const [url, request] = (global.fetch as jest.Mock).mock.calls[0];
-    expect(url).toBe('/auto-ingest-api/ingest');
-    expect((request.body as FormData).get('file')).toBeInstanceOf(File);
-    expect((request.body as FormData).get('dataset_name')).toBe('My dataset');
-  });
-
-  it('uses convert then source_id/pipeline_id for converted files', async () => {
-    await convert(new File(['docx'], 'report.docx'));
-    expect((global.fetch as jest.Mock).mock.calls[0][0]).toBe('/auto-ingest-api/convert');
-    await ingestConverted('convert-job', 'pipeline-1', 'My dataset');
-    const form = (global.fetch as jest.Mock).mock.calls[1][1].body as FormData;
-    expect(form.get('source_id')).toBe('convert-job');
-    expect(form.get('pipeline_id')).toBe('pipeline-1');
-  });
-
-  it('sends sync as JSON and preserves FastAPI detail errors', async () => {
-    await sync('doc-1', 'My dataset', 'pipeline-1');
-    const [, request] = (global.fetch as jest.Mock).mock.calls[0];
-    expect(request.headers['Content-Type']).toBe('application/json');
-    expect(JSON.parse(request.body)).toEqual({ doc_id: 'doc-1', dataset_name: 'My dataset', pipeline_id: 'pipeline-1' });
-
-    (global.fetch as jest.Mock).mockResolvedValueOnce(
-      response({ detail: [{ msg: 'invalid source' }] }, 422),
-    );
-    await expect(convert(new File(['bad'], 'bad.docx'))).rejects.toEqual(
-      expect.objectContaining<Partial<AutoIngestRequestError>>({ status: 422, message: 'invalid source' }),
-    );
+  it('lists server-owned tasks and forwards polling abort signals', async () => {
+    const controller = new AbortController();
+    (request.get as unknown as jest.Mock).mockResolvedValue(axiosResponse({ code: 0, data: [] }));
+    await expect(listAutoIngestTasks('dataset-1', controller.signal)).resolves.toEqual([]);
+    expect(request.get).toHaveBeenCalledWith('/api/v1/datasets/dataset-1/auto-ingest', { signal: controller.signal });
   });
 });

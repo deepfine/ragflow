@@ -213,7 +213,8 @@ class CommonService:
         kwargs["create_date"] = cur_datetime
         kwargs["update_time"] = timestamp
         kwargs["update_date"] = cur_datetime
-        sample_obj = cls.model(**kwargs).save(force_insert=True)
+        sample_obj = cls.model(**kwargs)
+        sample_obj.save(force_insert=True)
         return sample_obj
 
     @classmethod
