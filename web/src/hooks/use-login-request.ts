@@ -1,4 +1,5 @@
 import message from '@/components/ui/message';
+import { stopAutoIngestOrchestrator } from '@/providers/auto-ingest-provider';
 import { Authorization } from '@/constants/authorization';
 import userService, {
   getLoginChannels,
@@ -131,6 +132,7 @@ export const useLogout = () => {
     mutationFn: async () => {
       const { data = {} } = await userService.logout();
       if (data.code === 0) {
+        stopAutoIngestOrchestrator();
         message.success(t('message.logout'));
         authorizationUtil.removeAll();
         redirectToLogin();

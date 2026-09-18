@@ -1003,6 +1003,33 @@ class Task(DataBaseModel):
     chunk_ids = LongTextField(null=True, help_text="chunk ids", default="")
 
 
+class AutoIngestTask(DataBaseModel):
+    """One server-owned hand-off to the Manual RAG ingestion service."""
+
+    id = CharField(max_length=32, primary_key=True)
+    tenant_id = CharField(max_length=32, null=False, index=True)
+    dataset_id = CharField(max_length=32, null=False, index=True)
+    client_file_id = CharField(max_length=128, null=False)
+    file_name = CharField(max_length=255, null=False)
+    storage_bucket = CharField(max_length=255, null=False)
+    storage_key = CharField(max_length=512, null=False)
+    requires_conversion = BooleanField(default=False)
+    pipeline_id = CharField(max_length=64, null=True, index=True)
+    convert_job_id = CharField(max_length=64, null=True)
+    ingest_job_id = CharField(max_length=64, null=True)
+    ragflow_document_id = CharField(max_length=64, null=True)
+    stage = CharField(max_length=32, null=False, default="queued", index=True)
+    status = CharField(max_length=16, null=False, default="queued", index=True)
+    error = TextField(null=True)
+    finished_at = DateTimeField(null=True, index=True)
+    lease_owner = CharField(max_length=128, null=True, index=True)
+    lease_until = BigIntegerField(null=True, index=True)
+
+    class Meta:
+        db_table = "auto_ingest_task"
+        indexes = ((("tenant_id", "dataset_id", "client_file_id"), True),)
+
+
 class Dialog(DataBaseModel):
     id = CharField(max_length=32, primary_key=True)
     tenant_id = CharField(max_length=32, null=False, index=True)

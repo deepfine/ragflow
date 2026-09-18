@@ -214,14 +214,12 @@ CUSTOM_DATASET_API_URL="${CUSTOM_DATASET_API_URL%/}"
 sed -i "s|__CUSTOM_DATASET_API_URL__|${CUSTOM_DATASET_API_URL}|g" "$NGINX_CONF_DIR/ragflow.conf"
 echo "Configured example dataset API proxy: $CUSTOM_DATASET_API_URL"
 
-AUTO_INGEST_API_URL="${AUTO_INGEST_API_URL:-http://host.docker.internal:8010}"
-if [[ ! "$AUTO_INGEST_API_URL" =~ ^https?://[A-Za-z0-9._-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$ ]]; then
-    echo "Invalid AUTO_INGEST_API_URL: expected an HTTP(S) URL without query parameters" >&2
+AUTO_INGEST_MANUAL_API_URL="${AUTO_INGEST_MANUAL_API_URL:-http://host.docker.internal:8010}"
+if [[ ! "$AUTO_INGEST_MANUAL_API_URL" =~ ^https?://[A-Za-z0-9._-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$ ]]; then
+    echo "Invalid AUTO_INGEST_MANUAL_API_URL: expected an HTTP(S) URL without query parameters" >&2
     exit 1
 fi
-AUTO_INGEST_API_URL="${AUTO_INGEST_API_URL%/}"
-sed -i "s|__AUTO_INGEST_API_URL__|${AUTO_INGEST_API_URL}|g" "$NGINX_CONF_DIR/ragflow.conf"
-echo "Configured Auto Ingest API proxy: $AUTO_INGEST_API_URL"
+export AUTO_INGEST_MANUAL_API_URL="${AUTO_INGEST_MANUAL_API_URL%/}"
 
 # -----------------------------------------------------------------------------
 # Function(s)
@@ -237,6 +235,13 @@ function task_exe() {
         "$PY" rag/svr/task_executor.py -i "${host_id}_${consumer_id}" -t "common" &
         wait;
         sleep 1;
+    done
+}
+
+function auto_ingest_worker() {
+    while true; do
+        "$PY" rag/svr/auto_ingest_worker.py --worker-id "${HOST_ID}_$1"
+        sleep 1
     done
 }
 
@@ -289,6 +294,14 @@ if [[ "${ENABLE_ADMIN_SERVER}" -eq 1 ]]; then
             echo "Attempt to start Admin python server..."
             "$PY" admin/server/admin_server.py
             echo "Admin python server started"
+            sleep 1;
+        done &
+    fi
+
+    if [[ "${API_PROXY_SCHEME}" == "go" ]]; then
+        while true; do
+            echo "Starting Python Auto Ingest API owner..."
+            "$PY" api/ragflow_server.py ${INIT_SUPERUSER_ARGS}
             sleep 1;
         done &
     fi
@@ -377,6 +390,11 @@ if [[ "${ENABLE_TASKEXECUTOR}" -eq 1 ]]; then
           fi
         done
     fi
+fi
+
+if [[ "${ENABLE_TASKEXECUTOR}" -eq 1 ]]; then
+    echo "Starting Auto Ingest worker on host '${HOST_ID}'..."
+    auto_ingest_worker "auto_ingest" &
 fi
 
 wait

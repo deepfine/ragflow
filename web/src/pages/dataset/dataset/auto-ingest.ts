@@ -26,38 +26,26 @@ export type AutoIngestDisplayStatus =
 export type PipelineStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 
 export interface AutoIngestFileTask {
+  taskId?: string;
   clientFileId: string;
   fileName: string;
   datasetId: string;
-  datasetName: string;
   pipelineId?: string;
-  convertJobId?: string;
-  ingestJobId?: string;
-  docId?: string;
   ragflowDocumentId?: string;
   displayStatus: AutoIngestDisplayStatus;
   error?: string;
-  convertSubmitted?: boolean;
-  ingestSubmitted?: boolean;
-  syncSubmitted?: boolean;
 }
 
-export interface PipelineStage {
-  status?: PipelineStatus;
-  job_id?: string;
-  doc_id?: string;
-  error?: string;
-  ragflow?: { ragflow_document_id?: string };
-}
-
-export interface Pipeline {
-  pipeline_id: string;
+export interface AutoIngestTaskResponse {
+  task_id: string;
+  client_file_id: string;
+  file_name: string;
+  dataset_id: string;
+  pipeline_id?: string;
+  stage: 'queued' | 'converting' | 'ingesting' | 'syncing' | 'completed' | 'failed';
   status: PipelineStatus;
-  doc_id?: string;
   error?: string;
-  convert?: PipelineStage;
-  ingest?: PipelineStage;
-  sync?: PipelineStage;
+  ragflow_document_id?: string;
 }
 
 export function getAutoIngestExtension(fileName: string) {
@@ -73,59 +61,25 @@ export function isAutoIngestFileSupported(file: Pick<File, 'name' | 'size'>) {
   );
 }
 
-export function isPdf(fileName: string) {
-  return directExtensions.includes(getAutoIngestExtension(fileName));
-}
-
-export function deriveAutoIngestDisplayStatus(
-  pipeline: Pick<Pipeline, 'status'>,
-): AutoIngestDisplayStatus {
-  if (pipeline.status === 'failed') return 'FAILED';
-  if (pipeline.status === 'succeeded') return 'COMPLETED';
+export function deriveAutoIngestDisplayStatus(task: Pick<AutoIngestTaskResponse, 'status' | 'ragflow_document_id'>): AutoIngestDisplayStatus {
+  if (task.status === 'failed') return 'FAILED';
+  if (task.status === 'succeeded' && task.ragflow_document_id) return 'COMPLETED';
   return 'PROCESSING';
 }
 
 export const isAutoIngestTerminal = (task: AutoIngestFileTask) =>
   task.displayStatus !== 'PROCESSING';
 
-export function getNextAutoIngestAction(
-  task: AutoIngestFileTask,
-  pipeline: Pipeline,
-) {
-  if (pipeline.status === 'failed' || pipeline.status === 'succeeded') return;
-  if (
-    !isPdf(task.fileName) &&
-    pipeline.convert?.status === 'succeeded' &&
-    !task.ingestJobId &&
-    !task.ingestSubmitted
-  ) {
-    return 'ingest' as const;
-  }
-  if (pipeline.ingest?.status === 'succeeded' && !task.syncSubmitted) {
-    return 'sync' as const;
-  }
-}
-
-export function taskFromPipeline(
-  task: AutoIngestFileTask,
-  pipeline: Pipeline,
-): AutoIngestFileTask {
-  const failedStage = [pipeline.convert, pipeline.ingest, pipeline.sync].find(
-    (stage) => stage?.status === 'failed',
-  );
-  const displayStatus = deriveAutoIngestDisplayStatus(pipeline);
+export function taskFromServer(task: AutoIngestTaskResponse): AutoIngestFileTask {
+  const displayStatus = deriveAutoIngestDisplayStatus(task);
   return {
-    ...task,
-    convertJobId: pipeline.convert?.job_id || task.convertJobId,
-    ingestJobId: pipeline.ingest?.job_id || task.ingestJobId,
-    docId:
-      pipeline.doc_id || pipeline.sync?.doc_id || pipeline.ingest?.doc_id || task.docId,
-    ragflowDocumentId:
-      pipeline.sync?.ragflow?.ragflow_document_id || task.ragflowDocumentId,
+    taskId: task.task_id,
+    clientFileId: task.client_file_id,
+    fileName: task.file_name,
+    datasetId: task.dataset_id,
+    pipelineId: task.pipeline_id,
+    ragflowDocumentId: task.ragflow_document_id,
     displayStatus,
-    error:
-      displayStatus === 'FAILED'
-        ? pipeline.error || failedStage?.error || 'The pipeline failed.'
-        : task.error,
+    error: task.error,
   };
 }

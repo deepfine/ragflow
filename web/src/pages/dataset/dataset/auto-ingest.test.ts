@@ -1,25 +1,17 @@
 import {
   AUTO_INGEST_MAX_FILE_SIZE,
   deriveAutoIngestDisplayStatus,
-  getNextAutoIngestAction,
   isAutoIngestFileSupported,
-  taskFromPipeline,
-  type AutoIngestFileTask,
-  type Pipeline,
+  taskFromServer,
+  type AutoIngestTaskResponse,
 } from './auto-ingest';
 
-const task = (overrides: Partial<AutoIngestFileTask> = {}): AutoIngestFileTask => ({
-  clientFileId: 'client-1',
-  fileName: 'report.docx',
-  datasetId: 'dataset-1',
-  datasetName: 'Dataset',
-  pipelineId: 'pipeline-1',
-  displayStatus: 'PROCESSING',
-  ...overrides,
-});
-
-const pipeline = (overrides: Partial<Pipeline> = {}): Pipeline => ({
-  pipeline_id: 'pipeline-1',
+const serverTask = (overrides: Partial<AutoIngestTaskResponse> = {}): AutoIngestTaskResponse => ({
+  task_id: 'task-1',
+  client_file_id: 'client-1',
+  file_name: 'report.docx',
+  dataset_id: 'dataset-1',
+  stage: 'queued',
   status: 'running',
   ...overrides,
 });
@@ -39,26 +31,16 @@ describe('Auto Ingest contract helpers', () => {
     expect(isAutoIngestFileSupported({ name: 'large.pdf', size: AUTO_INGEST_MAX_FILE_SIZE + 1 } as File)).toBe(false);
   });
 
-  it('only regards a succeeded pipeline as completed', () => {
-    expect(deriveAutoIngestDisplayStatus(pipeline({ status: 'running' }))).toBe('PROCESSING');
-    expect(deriveAutoIngestDisplayStatus(pipeline({ status: 'succeeded' }))).toBe('COMPLETED');
-    expect(deriveAutoIngestDisplayStatus(pipeline({ status: 'failed' }))).toBe('FAILED');
+  it('only regards a synced server task with a RAGFlow document as completed', () => {
+    expect(deriveAutoIngestDisplayStatus(serverTask({ status: 'running' }))).toBe('PROCESSING');
+    expect(deriveAutoIngestDisplayStatus(serverTask({ status: 'succeeded' }))).toBe('PROCESSING');
+    expect(deriveAutoIngestDisplayStatus(serverTask({ status: 'succeeded', ragflow_document_id: 'doc-1' }))).toBe('COMPLETED');
+    expect(deriveAutoIngestDisplayStatus(serverTask({ status: 'failed' }))).toBe('FAILED');
   });
 
-  it('skips convert for PDF and waits for ingest before sync', () => {
-    expect(getNextAutoIngestAction(task({ fileName: 'report.pdf' }), pipeline({ convert: { status: 'succeeded' } }))).toBeUndefined();
-    expect(getNextAutoIngestAction(task(), pipeline({ convert: { status: 'succeeded' } }))).toBe('ingest');
-    expect(getNextAutoIngestAction(task(), pipeline({ ingest: { status: 'succeeded', doc_id: 'doc-1' } }))).toBe('sync');
-  });
-
-  it('does not duplicate downstream requests or continue a failed pipeline', () => {
-    expect(getNextAutoIngestAction(task({ ingestSubmitted: true }), pipeline({ convert: { status: 'succeeded' } }))).toBeUndefined();
-    expect(getNextAutoIngestAction(task(), pipeline({ status: 'failed', convert: { status: 'succeeded' } }))).toBeUndefined();
-  });
-
-  it('uses the live pipeline-level doc_id during refresh recovery', () => {
-    expect(taskFromPipeline(task(), pipeline({ doc_id: 'doc-from-pipeline' })).docId).toBe(
-      'doc-from-pipeline',
-    );
+  it('maps server tasks without retaining client-side execution fields', () => {
+    expect(taskFromServer(serverTask({ pipeline_id: 'pipeline-1', ragflow_document_id: 'doc-1' }))).toEqual(expect.objectContaining({
+      taskId: 'task-1', pipelineId: 'pipeline-1', ragflowDocumentId: 'doc-1', displayStatus: 'PROCESSING',
+    }));
   });
 });

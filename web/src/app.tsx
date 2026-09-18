@@ -16,6 +16,7 @@ import weekday from 'dayjs/plugin/weekday';
 import React, { useEffect } from 'react';
 import { RouterProvider } from 'react-router';
 import { ThemeProvider } from './components/theme-provider';
+import { AutoIngestProvider } from './providers/auto-ingest-provider';
 import { TooltipProvider } from './components/ui/tooltip';
 import { ThemeEnum } from './constants/common';
 import { routers } from './routes';
@@ -86,12 +87,14 @@ const RootProvider = ({ children }: React.PropsWithChildren) => {
   return (
     <TooltipProvider>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider
-          defaultTheme={ThemeEnum.Dark}
-          storageKey="ragflow-ui-theme"
-        >
-          <Root>{children}</Root>
-        </ThemeProvider>
+        <AutoIngestProvider>
+          <ThemeProvider
+            defaultTheme={ThemeEnum.Dark}
+            storageKey="ragflow-ui-theme"
+          >
+            <Root>{children}</Root>
+          </ThemeProvider>
+        </AutoIngestProvider>
       </QueryClientProvider>
     </TooltipProvider>
   );

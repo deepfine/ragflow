@@ -87,7 +87,7 @@ export default function Dataset() {
     showModal: showAutoIngestModal,
     hideModal: hideAutoIngestModal,
   } = useSetModalState();
-  const { autoIngestFiles, startAutoIngest } = useAutoIngest(dataSetData?.name);
+  const { autoIngestFiles, startAutoIngest } = useAutoIngest();
 
   const {
     manageMetadataVisible,

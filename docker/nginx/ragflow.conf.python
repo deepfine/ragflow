@@ -27,13 +27,6 @@ server {
         include proxy.conf;
     }
 
-    location /auto-ingest-api/ {
-        proxy_pass __AUTO_INGEST_API_URL__/;
-        proxy_set_header Authorization "";
-        proxy_set_header Cookie "";
-        include proxy.conf;
-    }
-
     location / {
         index index.html;
         try_files $uri $uri/ /index.html;

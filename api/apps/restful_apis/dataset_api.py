@@ -14,6 +14,7 @@
 #  limitations under the License.
 #
 import logging
+from pathlib import PurePosixPath
 
 from peewee import OperationalError
 from quart import request
@@ -32,6 +33,39 @@ from api.utils.validation_utils import (
     validate_and_parse_request_args,
 )
 from api.apps.services import dataset_api_service
+from api.db.services.auto_ingest_task_service import AutoIngestTaskService
+from api.db.services.knowledgebase_service import KnowledgebaseService
+from common import settings
+from common.misc_utils import get_uuid
+from rag.utils.redis_conn import REDIS_CONN
+
+
+AUTO_INGEST_QUEUE_NAME = "auto_ingest"
+AUTO_INGEST_MAX_FILE_SIZE = 200 * 1024 * 1024
+AUTO_INGEST_EXTENSIONS = {
+    "pdf", "doc", "docx", "hwp", "xls", "xlsx", "ppt", "pptx", "png", "jpg", "jpeg",
+}
+
+
+def _auto_ingest_task_data(task):
+    return {
+        "task_id": task.id,
+        "client_file_id": task.client_file_id,
+        "file_name": task.file_name,
+        "dataset_id": task.dataset_id,
+        "pipeline_id": task.pipeline_id,
+        "stage": task.stage,
+        "status": task.status,
+        "error": task.error,
+        "ragflow_document_id": task.ragflow_document_id,
+        "created_at": task.create_date,
+        "updated_at": task.update_date,
+        "finished_at": task.finished_at,
+    }
+
+
+def _owned_auto_ingest_dataset(tenant_id: str, dataset_id: str):
+    return KnowledgebaseService.get_or_none(id=dataset_id, tenant_id=tenant_id)
 
 
 @manager.route("/datasets/tags/aggregation", methods=["GET"])  # noqa: F821
@@ -396,6 +430,84 @@ def get_dataset(tenant_id, dataset_id):
     except Exception as e:
         logging.exception(e)
         return get_error_data_result(message="Internal server error")
+
+
+@manager.route("/datasets/<dataset_id>/auto-ingest", methods=["POST"])  # noqa: F821
+@login_required
+@add_tenant_id_to_kwargs
+async def create_auto_ingest_task(tenant_id, dataset_id):
+    """Persist one browser upload, then let the dedicated worker own all stages."""
+
+    if _owned_auto_ingest_dataset(tenant_id, dataset_id) is None:
+        return get_error_data_result(message=f"User '{tenant_id}' lacks permission for dataset '{dataset_id}'")
+
+    files = await request.files
+    upload = files.get("file") if files else None
+    form = await request.form
+    client_file_id = str(form.get("client_file_id") or "").strip()
+    if upload is None or not upload.filename:
+        return get_error_argument_result("Missing file")
+    if not client_file_id or len(client_file_id) > 128:
+        return get_error_argument_result("client_file_id is required and must be at most 128 characters")
+
+    file_name = PurePosixPath(str(upload.filename).replace("\\", "/")).name
+    suffix = file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
+    if not file_name or suffix not in AUTO_INGEST_EXTENSIONS:
+        return get_error_argument_result("Unsupported Auto Ingest file type")
+
+    existing = AutoIngestTaskService.get_or_none(
+        tenant_id=tenant_id, dataset_id=dataset_id, client_file_id=client_file_id
+    )
+    if existing is not None:
+        return get_json_result(data=_auto_ingest_task_data(existing))
+
+    content = upload.read()
+    if not content:
+        return get_error_argument_result("Uploaded file is empty")
+    if len(content) > AUTO_INGEST_MAX_FILE_SIZE:
+        return get_error_argument_result("Uploaded file exceeds the 200 MB limit")
+
+    storage_key = f"auto-ingest/{get_uuid()}/{file_name}"
+    created = False
+    try:
+        settings.STORAGE_IMPL.put(dataset_id, storage_key, content, tenant_id)
+        task, created = AutoIngestTaskService.create_or_get(
+            tenant_id=tenant_id,
+            dataset_id=dataset_id,
+            client_file_id=client_file_id,
+            file_name=file_name,
+            storage_bucket=dataset_id,
+            storage_key=storage_key,
+            requires_conversion=suffix != "pdf",
+        )
+        if not created:
+            settings.STORAGE_IMPL.rm(dataset_id, storage_key, tenant_id)
+        else:
+            if not REDIS_CONN.queue_product(AUTO_INGEST_QUEUE_NAME, {"task_id": task.id}):
+                raise RuntimeError("Auto Ingest queue is unavailable")
+    except Exception:
+        logging.exception("Auto Ingest task registration failed dataset_id=%s", dataset_id)
+        if created:
+            AutoIngestTaskService.delete_by_id(task.id)
+        try:
+            settings.STORAGE_IMPL.rm(dataset_id, storage_key, tenant_id)
+        except Exception:
+            logging.exception("Auto Ingest upload cleanup failed dataset_id=%s", dataset_id)
+        return get_error_data_result(message="Unable to register Auto Ingest task")
+
+    result = get_json_result(data=_auto_ingest_task_data(task), message="accepted")
+    result.status_code = 202
+    return result
+
+
+@manager.route("/datasets/<dataset_id>/auto-ingest", methods=["GET"])  # noqa: F821
+@login_required
+@add_tenant_id_to_kwargs
+def list_auto_ingest_tasks(tenant_id, dataset_id):
+    if _owned_auto_ingest_dataset(tenant_id, dataset_id) is None:
+        return get_error_data_result(message=f"User '{tenant_id}' lacks permission for dataset '{dataset_id}'")
+    tasks = AutoIngestTaskService.list_for_dataset(tenant_id, dataset_id)
+    return get_json_result(data=[_auto_ingest_task_data(task) for task in tasks])
 
 
 @manager.route("/datasets/<dataset_id>/ingestions/summary", methods=["GET"])  # noqa: F821
