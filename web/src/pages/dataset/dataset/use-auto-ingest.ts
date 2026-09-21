@@ -4,10 +4,13 @@ import { useParams } from 'react-router';
 
 export function useAutoIngest() {
   const { id: datasetId } = useParams();
-  const { tasks, start, watchDataset } = useAutoIngestOrchestrator();
+  const { tasks, start, watchDataset, unwatchDataset } = useAutoIngestOrchestrator();
   useEffect(() => {
-    if (datasetId) watchDataset(datasetId);
-  }, [datasetId, watchDataset]);
+    if (!datasetId) return;
+    watchDataset(datasetId);
+    // Tasks live on the server, so leaving the page only needs to stop the reads.
+    return () => unwatchDataset(datasetId);
+  }, [datasetId, unwatchDataset, watchDataset]);
   const autoIngestFiles = useMemo(
     () => tasks.filter((task) => task.datasetId === datasetId),
     [datasetId, tasks],

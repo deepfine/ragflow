@@ -10,7 +10,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { isAutoIngestTerminal, taskFromServer, type AutoIngestFileTask } from '@/pages/dataset/dataset/auto-ingest';
+import { AutoIngestRejected, isAutoIngestTerminal, taskFromServer, type AutoIngestFileTask } from '@/pages/dataset/dataset/auto-ingest';
 
 const pollingIntervalMs = 1500;
 const shutdownEvent = 'auto-ingest:shutdown';
@@ -20,6 +20,7 @@ type AutoIngestContextValue = {
   tasks: AutoIngestFileTask[];
   start: (datasetId: string, files: File[]) => Promise<void>;
   watchDataset: (datasetId: string) => void;
+  unwatchDataset: (datasetId: string) => void;
 };
 
 const AutoIngestContext = createContext<AutoIngestContextValue | undefined>(undefined);
@@ -55,6 +56,14 @@ export function AutoIngestProvider({ children }: PropsWithChildren) {
     setDatasets(next);
   }, []);
 
+  const unwatchDataset = useCallback((datasetId: string) => {
+    if (!datasetsRef.current.includes(datasetId)) return;
+    const next = datasetsRef.current.filter((id) => id !== datasetId);
+    datasetsRef.current = next;
+    setDatasets(next);
+    commit(tasksRef.current.filter((task) => task.datasetId !== datasetId));
+  }, [commit]);
+
   const pollDataset = useCallback(async (datasetId: string) => {
     if (stopped.current || polling.current.has(datasetId)) return;
     polling.current.add(datasetId);
@@ -74,14 +83,14 @@ export function AutoIngestProvider({ children }: PropsWithChildren) {
         await queryClient.invalidateQueries({ queryKey: [documentListQueryKey, datasetId] });
       }
     } catch (error) {
-      if (!stopped.current && !(error instanceof DOMException && error.name === 'AbortError')) {
-        // The server is authoritative; retain the last successful state and retry.
-      }
+      // The server is authoritative. A rejected read means the dataset is gone or
+      // unreadable for this user, so stop watching it. Transport failures retry.
+      if (!stopped.current && error instanceof AutoIngestRejected) unwatchDataset(datasetId);
     } finally {
       requests.current.delete(controller);
       polling.current.delete(datasetId);
     }
-  }, [commit, queryClient]);
+  }, [commit, queryClient, unwatchDataset]);
 
   const poll = useCallback(() => {
     if (stopped.current) return;
@@ -134,7 +143,10 @@ export function AutoIngestProvider({ children }: PropsWithChildren) {
     if (failed) throw failed.reason;
   }, [pollDataset, watchDataset]);
 
-  const value = useMemo(() => ({ tasks, start, watchDataset }), [start, tasks, watchDataset]);
+  const value = useMemo(
+    () => ({ tasks, start, watchDataset, unwatchDataset }),
+    [start, tasks, unwatchDataset, watchDataset],
+  );
   return <AutoIngestContext.Provider value={value}>{children}</AutoIngestContext.Provider>;
 }
 

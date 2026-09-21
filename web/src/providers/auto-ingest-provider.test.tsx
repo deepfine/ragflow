@@ -3,6 +3,7 @@ import { act, render, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { AutoIngestProvider, stopAutoIngestOrchestrator, useAutoIngestOrchestrator } from './auto-ingest-provider';
 import { listAutoIngestTasks, registerAutoIngestTask } from '@/services/auto-ingest-service';
+import { AutoIngestRejected } from '@/pages/dataset/dataset/auto-ingest';
 
 (globalThis as any).React = jest.requireActual('react');
 
@@ -11,6 +12,7 @@ jest.mock('@/services/auto-ingest-service', () => ({
   registerAutoIngestTask: jest.fn(),
 }));
 
+const pollingIntervalMs = 1500;
 const listed = listAutoIngestTasks as jest.Mock;
 const registered = registerAutoIngestTask as jest.Mock;
 let orchestrator: any;
@@ -75,5 +77,24 @@ describe('AutoIngestProvider', () => {
     renderProvider(true);
     await act(async () => orchestrator.start('dataset-1', [new File(['pdf'], 'report.pdf')]));
     expect(registered).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops watching a dataset the server rejects and keeps polling the healthy one', async () => {
+    listed.mockImplementation(async (datasetId: string) => {
+      if (datasetId === 'gone') throw new AutoIngestRejected(102, "User 'u1' lacks permission for dataset 'gone'");
+      return [task({ status: 'running' })];
+    });
+    renderProvider();
+    act(() => {
+      orchestrator.watchDataset('gone');
+      orchestrator.watchDataset('dataset-1');
+    });
+    const callsFor = (datasetId: string) => listed.mock.calls.filter(([id]: [string]) => id === datasetId).length;
+    await waitFor(() => expect(callsFor('gone')).toBe(1));
+    await act(async () => {
+      jest.advanceTimersByTime(pollingIntervalMs * 3);
+    });
+    expect(callsFor('gone')).toBe(1);
+    expect(callsFor('dataset-1')).toBeGreaterThan(1);
   });
 });

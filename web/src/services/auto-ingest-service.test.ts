@@ -1,4 +1,5 @@
 import { listAutoIngestTasks, registerAutoIngestTask } from './auto-ingest-service';
+import { AutoIngestRejected } from '@/pages/dataset/dataset/auto-ingest';
 import request from '@/utils/next-request';
 
 jest.mock('@/utils/next-request', () => ({
@@ -30,6 +31,16 @@ describe('Auto Ingest service', () => {
     const controller = new AbortController();
     (request.get as unknown as jest.Mock).mockResolvedValue(axiosResponse({ code: 0, data: [] }));
     await expect(listAutoIngestTasks('dataset-1', controller.signal)).resolves.toEqual([]);
-    expect(request.get).toHaveBeenCalledWith('/api/v1/datasets/dataset-1/auto-ingest', { signal: controller.signal });
+    expect(request.get).toHaveBeenCalledWith('/api/v1/datasets/dataset-1/auto-ingest', {
+      signal: controller.signal,
+      skipRagflowResponseHandling: true,
+    });
+  });
+
+  it('reports a server rejection as AutoIngestRejected instead of notifying globally', async () => {
+    (request.get as unknown as jest.Mock).mockResolvedValue(
+      axiosResponse({ code: 102, message: "User 'u1' lacks permission for dataset 'gone'", data: null }),
+    );
+    await expect(listAutoIngestTasks('gone')).rejects.toBeInstanceOf(AutoIngestRejected);
   });
 });

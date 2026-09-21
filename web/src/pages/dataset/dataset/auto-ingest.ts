@@ -1,3 +1,14 @@
+/** The server answered, and it rejected the request. Retrying cannot fix it. */
+export class AutoIngestRejected extends Error {
+  constructor(
+    readonly code: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'AutoIngestRejected';
+  }
+}
+
 export const AUTO_INGEST_MAX_FILE_SIZE = 200 * 1024 * 1024;
 
 const directExtensions = ['pdf'];
