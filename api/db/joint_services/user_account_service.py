@@ -19,6 +19,7 @@ import uuid
 from api.utils.api_utils import group_by
 from api.db import FileType, UserTenantRole
 from api.db.services.api_service import APITokenService, API4ConversationService
+from api.db.services.auto_ingest_task_service import AutoIngestTaskService
 from api.db.services.canvas_service import UserCanvasService
 from api.db.services.conversation_service import ConversationService
 from api.db.services.dialog_service import DialogService
@@ -158,6 +159,9 @@ def delete_user_data(user_id: str) -> dict:
             kb_ids = KnowledgebaseService.get_kb_ids(usr.id)
             # step1.1 delete dataset related file and info
             if kb_ids:
+                # Auto Ingest tasks own temporary uploads inside those buckets, so drop them first.
+                auto_ingest_delete_res = sum(AutoIngestTaskService.delete_for_dataset(kb_id) for kb_id in kb_ids)
+                done_msg += f"- Deleted {auto_ingest_delete_res} Auto Ingest task records.\n"
                 # step1.1.1 delete files in storage, remove bucket
                 for kb_id in kb_ids:
                     if settings.STORAGE_IMPL.bucket_exists(kb_id):

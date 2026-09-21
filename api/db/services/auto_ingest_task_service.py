@@ -1,11 +1,13 @@
 """Persistent, tenant-scoped Auto Ingest work items."""
 
+import logging
 from datetime import datetime
 
 from peewee import IntegrityError
 
 from api.db.db_models import AutoIngestTask, DB
 from api.db.services.common_service import CommonService
+from common import settings
 from common.misc_utils import get_uuid
 from common.time_utils import current_timestamp, datetime_format
 
@@ -64,6 +66,19 @@ class AutoIngestTaskService(CommonService):
             .where((cls.model.tenant_id == tenant_id) & (cls.model.dataset_id == dataset_id))
             .order_by(cls.model.create_time.desc())
         )
+
+    @classmethod
+    @DB.connection_context()
+    def delete_for_dataset(cls, dataset_id: str) -> int:
+        """Drop a dataset's tasks. Deleting the row is the worker's last chance to
+        remove the temporary upload, so this removes the upload first."""
+        condition = cls.model.dataset_id == dataset_id
+        for task in cls.model.select().where(condition):
+            try:
+                settings.STORAGE_IMPL.rm(task.storage_bucket, task.storage_key, task.tenant_id)
+            except Exception:
+                logging.exception("Auto Ingest upload cleanup failed task_id=%s", task.id)
+        return cls.model.delete().where(condition).execute()
 
     @classmethod
     @DB.connection_context()
